@@ -1,0 +1,259 @@
+/* Login page styles to match the design in the image */
+
+.login-container {
+  min-height: 100vh;
+  background-color: #a7e7f5;
+  background: linear-gradient(135deg, #a7e7f5, #d8f6fc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+  transition: all 0.3s ease;
+  overflow: hidden; /* Ensure animations stay within container */
+}
+
+.login-card {
+  background-color: white;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  width: 100%;
+  max-width: 900px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  position: relative;
+  z-index: 1; /* Ensure card is above the background animations */
+  backdrop-filter: blur(5px); /* Add slight blur effect to the card */
+  background-color: rgba(255, 255, 255, 0.9); /* Slight transparency */
+  transition: all 0.3s ease;
+}
+
+.login-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+}
+
+.login-left-side {
+  background-color: #e9fcff;
+  width: 50%;
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-right-side {
+  width: 50%;
+  padding: 2.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background-color: #125d60;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 10px rgba(18, 93, 96, 0.2);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.login-logo:hover {
+  transform: rotate(10deg) scale(1.05);
+  box-shadow: 0 6px 15px rgba(18, 93, 96, 0.3);
+  background-color: #19793a;
+}
+
+.login-logo-text {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: white;
+}
+
+.login-heading {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+  position: relative;
+  display: inline-block;
+}
+
+.login-heading::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 3px;
+  bottom: -5px;
+  left: 0;
+  background-color: #125d60;
+  transition: width 0.5s ease;
+}
+
+.login-heading:hover::after {
+  width: 100%;
+}
+
+.login-input {
+  margin-bottom: 1.5rem;
+  border-radius: 6px;
+  transition: transform 0.2s ease-in-out;
+}
+
+.login-input:focus-within {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(18, 93, 96, 0.1);
+}
+
+.login-button {
+  background-color: #125d60 !important;
+  padding: 0.75rem !important;
+  border-radius: 6px !important;
+  text-transform: none !important;
+  font-weight: 500 !important;
+  transition: all 0.3s ease !important;
+  box-shadow: 0 4px 8px rgba(18, 93, 96, 0.2) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-button:hover:not(:disabled) {
+  background-color: #0e4a4c !important;
+  box-shadow: 0 6px 12px rgba(18, 93, 96, 0.3) !important;
+  transform: translateY(-2px);
+}
+
+/* Button pulse effect */
+.login-button:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  background-color: rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  transform: scale(0);
+  opacity: 0;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.2;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.version-badge {
+  position: absolute;
+  bottom: -20px;
+  right: -20px;
+  width: 80px;
+  height: 80px;
+  transition: transform 0.3s ease;
+  transform-origin: bottom right;
+  cursor: pointer;
+  z-index: 5;
+}
+
+.version-badge:hover {
+  transform: scale(1.1) rotate(5deg);
+}
+
+.version-circle {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: #19793a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.version-badge:hover .version-circle {
+  box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+  background-color: #125d60;
+}
+
+.version-ribbon {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 767px) {
+  .login-card {
+    flex-direction: column;
+    max-width: 95%;
+  }
+  
+  .login-left-side, .login-right-side {
+    width: 100%;
+  }
+  
+  .login-left-side {
+    padding: 1.5rem;
+    max-height: 250px;
+  }
+
+  .login-right-side {
+    padding: 1.8rem;
+  }
+
+  .version-badge {
+    bottom: -15px;
+    right: -15px;
+    width: 70px;
+    height: 70px;
+  }
+
+  .version-circle {
+    width: 50px;
+    height: 50px;
+    font-size: 0.9rem;
+  }
+  
+  .background-shape {
+    /* Reduce the size of background shapes on mobile */
+    opacity: 0.7;
+    transform: scale(0.8);
+  }
+
+  .particle {
+    display: none; /* Hide particles on mobile for better performance */
+  }
+}
+
+/* For larger screens */
+@media (min-width: 1400px) {
+  .login-card {
+    max-width: 1100px; /* Larger card for bigger screens */
+  }
+
+  .login-left-side img {
+    max-width: 550px; /* Larger image for bigger screens */
+  }
+
+  .background-shape {
+    transform: scale(1.2); /* Larger shapes for bigger screens */
+  }
+}

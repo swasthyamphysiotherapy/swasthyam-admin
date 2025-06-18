@@ -1,0 +1,96 @@
+/* Background animation styles for login page */
+
+.background-shape {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(118, 210, 227, 0.2);
+  filter: blur(40px);
+  z-index: -1;
+  box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(5px);
+}
+
+.shape-1 {
+  width: 300px;
+  height: 300px;
+  top: 10%;
+  left: 10%;
+  animation: float-slow 8s infinite ease-in-out alternate;
+}
+
+.shape-2 {
+  width: 200px;
+  height: 200px;
+  bottom: 10%;
+  right: 15%;
+  background: rgba(18, 93, 96, 0.15);
+  animation: float-slow 10s infinite ease-in-out alternate-reverse;
+}
+
+.shape-3 {
+  width: 150px;
+  height: 150px;
+  bottom: 30%;
+  left: 20%;
+  background: rgba(25, 121, 58, 0.1);
+  animation: float-slow 12s infinite ease-in-out alternate;
+}
+
+@keyframes float-slow {
+  0% {
+    transform: translateY(0) translateX(0) scale(1);
+  }
+  100% {
+    transform: translateY(30px) translateX(20px) scale(1.1);
+  }
+}
+
+/* Small particles */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  z-index: -1;
+}
+
+.particle-1 {
+  width: 10px;
+  height: 10px;
+  top: 20%;
+  left: 30%;
+  animation: particle-float 15s infinite linear;
+}
+
+.particle-2 {
+  width: 6px;
+  height: 6px;
+  top: 60%;
+  right: 25%;
+  animation: particle-float 25s infinite linear;
+}
+
+.particle-3 {
+  width: 8px;
+  height: 8px;
+  top: 80%;
+  left: 40%;
+  animation: particle-float 20s infinite linear reverse;
+}
+
+@keyframes particle-float {
+  0% {
+    transform: translateY(0) translateX(0);
+  }
+  25% {
+    transform: translateY(-50px) translateX(30px);
+  }
+  50% {
+    transform: translateY(0) translateX(60px);
+  }
+  75% {
+    transform: translateY(50px) translateX(30px);
+  }
+  100% {
+    transform: translateY(0) translateX(0);
+  }
+}

@@ -1,0 +1,2 @@
+// This is a placeholder. In a real scenario, you would download the actual image from Unsplash.
+// For now, we'll use the URL directly in our component.
