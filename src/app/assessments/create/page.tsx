@@ -20,7 +20,6 @@ import {
   Grid,
   Chip,
   Alert,
-  LinearProgress,
   Slider,
   Rating,
   Switch,
@@ -65,6 +64,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import { createAssessment, getAllPatients, getAllStaff } from '@/firebase/firestore';
 import { useAuth } from '@/firebase/auth';
 import BodyDiagram from '@/components/assessment/BodyDiagram';
+import { useAssessmentValidation } from '@/hooks/useAssessmentValidation';
 // Temporarily commented out until components are available
 // import ROMAssessment from '@/components/assessment/ROMAssessment';
 // import MuscleStrengthTest from '@/components/assessment/MuscleStrengthTest';
@@ -78,6 +78,7 @@ interface PatientAssessmentForm {
   patientId: string;
   patientName: string;
   assessmentType: string;
+  assessmentDate: string;
   primaryComplaint: string;
   historyOfPresentIllness: string;
   painAssessment: {
@@ -366,6 +367,7 @@ export default function CreateAssessmentPage() {
     patientId: searchParams?.get('patientId') || '',
     patientName: '',
     assessmentType: 'initial',
+    assessmentDate: new Date().toISOString().split('T')[0], // Initialize with current date
     primaryComplaint: '',
     historyOfPresentIllness: '',
     painAssessment: {
@@ -552,6 +554,9 @@ export default function CreateAssessmentPage() {
     assessorName: user?.displayName || ''
   });
 
+  // Use validation hook
+  const { isValid, errors } = useAssessmentValidation(formData);
+
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -599,10 +604,17 @@ export default function CreateAssessmentPage() {
   };
 
   const handleSubmit = async () => {
-    if (!formData.patientId || !formData.primaryComplaint) {
-      setAlert({ type: 'error', message: 'Please fill in required fields' });
+    // Validate that patient is selected
+    if (!formData.patientId) {
+      setAlert({ type: 'error', message: 'Please select a patient before saving the assessment' });
+      // Use setTimeout to ensure the alert is shown before tab switch
+      setTimeout(() => {
+        setCurrentTab(0); // Move to Patient Info tab
+      }, 100);
       return;
-    }    setSaving(true);
+    }
+
+    setSaving(true);
     try {
       // Temporary simplified submission until form data structure is aligned with PatientAssessment interface
       await createAssessment({
@@ -611,16 +623,16 @@ export default function CreateAssessmentPage() {
         assessmentType: formData.assessmentType as any,
         therapistId: user?.uid || '',
         therapistName: formData.assessorName || user?.displayName || '',
-        chiefComplaint: formData.primaryComplaint,
-        historyOfPresentIllness: formData.historyOfPresentIllness,
+        chiefComplaint: formData.primaryComplaint || '',
+        historyOfPresentIllness: formData.historyOfPresentIllness || '',
         painAssessment: {
-          currentPain: formData.painAssessment.intensity,
-          worstPain: formData.painAssessment.intensity,
-          leastPain: formData.painAssessment.intensity,
+          currentPain: formData.painAssessment.intensity || 0,
+          worstPain: formData.painAssessment.intensity || 0,
+          leastPain: formData.painAssessment.intensity || 0,
           painRegions: [],
-          painBehavior: formData.painAssessment.character,
-          aggravatingFactors: formData.painAssessment.aggravatingFactors,
-          relievingFactors: formData.painAssessment.relievingFactors,
+          painBehavior: formData.painAssessment.character || '',
+          aggravatingFactors: formData.painAssessment.aggravatingFactors || [],
+          relievingFactors: formData.painAssessment.relievingFactors || [],
           painPattern: 'constant'
         },
         functionalLimitations: [],
@@ -633,11 +645,11 @@ export default function CreateAssessmentPage() {
           respiratoryRate: ''
         },
         observation: {
-          general: formData.observationalAssessment.generalAppearance,
+          general: formData.observationalAssessment.generalAppearance || '',
           posture: [],
           gait: {} as any,
           skinCondition: '',
-          assistiveDevices: formData.observationalAssessment.assistiveDevices
+          assistiveDevices: formData.observationalAssessment.assistiveDevices || []
         },
         palpation: {
           tenderness: [],
@@ -674,7 +686,7 @@ export default function CreateAssessmentPage() {
         nextAssessmentDate: '',
         status: 'draft'
       } as any);
-      
+
       setAlert({ type: 'success', message: 'Assessment created successfully!' });
       setTimeout(() => {
         router.push('/assessments');
@@ -687,37 +699,7 @@ export default function CreateAssessmentPage() {
     }
   };
 
-  const calculateProgress = () => {
-    let totalFields = 0;
-    let completedFields = 0;
 
-    // Basic info
-    totalFields += 4;
-    if (formData.patientId) completedFields++;
-    if (formData.assessmentType) completedFields++;
-    if (formData.primaryComplaint) completedFields++;
-    if (formData.historyOfPresentIllness) completedFields++;
-
-    // Pain assessment
-    totalFields += 3;
-    if (formData.painAssessment.intensity > 0) completedFields++;
-    if (formData.painAssessment.character) completedFields++;
-    if (formData.painAssessment.location.length > 0) completedFields++;
-
-    // Body regions
-    totalFields += 1;
-    if (Object.keys(formData.bodyRegions).length > 0) completedFields++;
-
-    // Assessment sections
-    totalFields += 6;
-    if (Object.keys(formData.rangeOfMotion).length > 0) completedFields++;
-    if (Object.keys(formData.muscleStrength).length > 0) completedFields++;
-    if (Object.keys(formData.specialTests).length > 0) completedFields++;    if (Object.keys(formData.functionalAssessment.adl).length > 0) completedFields++;
-    if (formData.diagnosis.primary) completedFields++;
-    if (formData.treatmentGoals.shortTermGoals.length > 0) completedFields++;
-
-    return Math.round((completedFields / totalFields) * 100);
-  };
   const tabs = [
     { label: 'Patient Info', icon: <PersonIcon /> },
     { label: 'Pain Assessment', icon: <TouchIcon /> },
@@ -738,7 +720,9 @@ export default function CreateAssessmentPage() {
     return (
       <DashboardLayout title="Create Assessment">
         <Container maxWidth="xl" sx={{ py: 3 }}>
-          <LinearProgress />
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <Typography>Loading assessment data...</Typography>
+          </Box>
         </Container>
       </DashboardLayout>
     );
@@ -759,8 +743,8 @@ export default function CreateAssessmentPage() {
 
         {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-          <IconButton 
-            onClick={() => router.back()} 
+          <IconButton
+            onClick={() => router.back()}
             sx={{ mr: 2, bgcolor: '#f5f5f5', '&:hover': { bgcolor: '#e0e0e0' } }}
           >
             <ArrowBackIcon />
@@ -772,31 +756,6 @@ export default function CreateAssessmentPage() {
             <Typography variant="body2" color="text.secondary">
               Create a detailed assessment for comprehensive patient evaluation
             </Typography>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box sx={{ textAlign: 'right' }}>
-              <Typography variant="body2" color="text.secondary">
-                Completion Progress
-              </Typography>
-              <Typography variant="h6" sx={{ color: '#125d60', fontWeight: 'bold' }}>
-                {calculateProgress()}%
-              </Typography>
-            </Box>
-            <Box sx={{ width: 100 }}>
-              <LinearProgress 
-                variant="determinate" 
-                value={calculateProgress()} 
-                sx={{ 
-                  height: 8, 
-                  borderRadius: 4,
-                  backgroundColor: '#e0e0e0',
-                  '& .MuiLinearProgress-bar': {
-                    backgroundColor: calculateProgress() < 50 ? '#f44336' : 
-                                   calculateProgress() < 80 ? '#ff9800' : '#125d60'
-                  }
-                }}
-              />
-            </Box>
           </Box>
         </Box>
 
@@ -2590,5 +2549,3 @@ const ROMAssessment = ({ rangeOfMotion, onChange }: any) => {
     </Card>
   );
 };
-
-

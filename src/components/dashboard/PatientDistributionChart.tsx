@@ -3,58 +3,108 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 
-export default function PatientDistributionChart() {
-  // Sample data representing age groups
-  const ageGroups = [
-    { name: '0-18', value: 15, color: '#76d2e3' },
-    { name: '19-30', value: 25, color: '#125d60' },
-    { name: '31-45', value: 30, color: '#19793a' },
-    { name: '46-65', value: 20, color: '#f9c74f' },
-    { name: '65+', value: 10, color: '#f8961e' },
-  ];
+interface PatientDistributionProps {
+  data: {
+    labels: string[];
+    data: number[];
+  };
+}
+
+const colors = ['#76d2e3', '#125d60', '#19793a', '#f9c74f', '#f8961e'];
+
+export default function PatientDistributionChart({ data }: PatientDistributionProps) {
+  const total = data.data.reduce((sum, value) => sum + value, 0);
+  
+  // Handle empty data
+  if (total === 0) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+        <Typography variant="body2" color="text.secondary">
+          No patient data available
+        </Typography>
+      </Box>
+    );
+  }
+  
+  const ageGroups = data.labels.map((label, index) => ({
+    name: label,
+    value: data.data[index],
+    percentage: Math.round((data.data[index] / total) * 100),
+    color: colors[index % colors.length],
+  }));
+
+  // Filter out groups with 0 values for cleaner display
+  const activeGroups = ageGroups.filter(group => group.value > 0);
+
+  // Create conic-gradient background for pie chart
+  const createGradient = () => {
+    if (activeGroups.length === 0) return 'conic-gradient(#e0e0e0 0deg 360deg)';
+    
+    let gradientStops: string[] = [];
+    let currentAngle = 0;
+    
+    activeGroups.forEach((group, index) => {
+      const angle = (group.value / total) * 360;
+      const startAngle = currentAngle;
+      const endAngle = currentAngle + angle;
+      
+      gradientStops.push(`${group.color} ${startAngle}deg ${endAngle}deg`);
+      currentAngle = endAngle;
+    });
+    
+    return `conic-gradient(${gradientStops.join(', ')})`;
+  };
 
   return (
     <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
-      <Box sx={{ display: 'flex', height: '80%' }}>
-        {/* Simple visual representation of pie chart */}
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80%' }}>
+        {/* Pie Chart using conic-gradient */}
         <Box sx={{ 
           width: '150px', 
           height: '150px', 
           borderRadius: '50%', 
+          background: createGradient(),
           position: 'relative',
-          overflow: 'hidden',
-          margin: '0 auto',
-          mt: 2
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 4px 8px rgba(0,0,0,0.1)'
         }}>
-          {ageGroups.map((group, index) => {
-            const startAngle = index === 0 ? 0 : 
-              ageGroups.slice(0, index).reduce((sum, item) => sum + item.value, 0) / 100 * 360;
-            const endAngle = startAngle + (group.value / 100 * 360);
-            
-            return (
-              <Box 
-                key={index}
-                sx={{
-                  position: 'absolute',
-                  width: '100%',
-                  height: '100%',
-                  backgroundColor: group.color,
-                  transform: `rotate(${startAngle}deg)`,
-                  transformOrigin: '50% 50%',
-                  clipPath: `polygon(50% 50%, 50% 0, ${endAngle <= 90 ? 50 + 50 * Math.tan(endAngle * Math.PI / 180) : 100}% 0, 100% ${endAngle <= 180 ? 50 - 50 / Math.tan(endAngle * Math.PI / 180) : 100}%, ${endAngle <= 270 ? 50 - 50 * Math.tan(endAngle * Math.PI / 180) : 0}% 100%, 0 ${endAngle <= 360 ? 50 + 50 / Math.tan(endAngle * Math.PI / 180) : 0}%)`
-                }}
-              />
-            );
-          })}
+          {/* Center circle for donut effect */}
+          <Box sx={{
+            width: '60px',
+            height: '60px',
+            borderRadius: '50%',
+            backgroundColor: 'background.paper',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'column'
+          }}>
+            <Typography variant="caption" color="text.secondary">
+              Total
+            </Typography>
+            <Typography variant="h6" fontWeight="bold">
+              {total}
+            </Typography>
+          </Box>
         </Box>
       </Box>
 
       {/* Legend */}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, mt: 2 }}>
-        {ageGroups.map((group, index) => (
-          <Box key={index} sx={{ display: 'flex', alignItems: 'center', mr: 2 }}>
-            <Box sx={{ width: 12, height: 12, backgroundColor: group.color, mr: 0.5 }} />
-            <Typography variant="caption">{group.name} ({group.value}%)</Typography>
+        {activeGroups.map((group, index) => (
+          <Box key={index} sx={{ display: 'flex', alignItems: 'center', mr: 2, mb: 0.5 }}>
+            <Box sx={{ 
+              width: 12, 
+              height: 12, 
+              backgroundColor: group.color, 
+              borderRadius: '2px',
+              mr: 0.5 
+            }} />
+            <Typography variant="caption">
+              {group.name}: {group.value} ({group.percentage}%)
+            </Typography>
           </Box>
         ))}
       </Box>

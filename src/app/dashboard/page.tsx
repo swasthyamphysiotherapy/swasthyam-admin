@@ -1,93 +1,23 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { 
-  Box, 
-  Paper, 
-  Typography,
-  Container,
-  Stack
-} from '@mui/material';
+import { Box, Container, Stack, LinearProgress, Typography, Paper } from '@mui/material';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { withAuth } from '@/components/auth/withAuth';
-
-// StatCard Component (included directly to avoid type errors)
-const StatCard = ({ 
-  title, 
-  value, 
-  change, 
-  icon, 
-  color, 
-  description 
-}: { 
-  title: string;
-  value: string;
-  change: string;
-  icon: string;
-  color: string;
-  description: string;
-}) => (
-  <Paper 
-    elevation={0}
-    sx={{
-      p: 3,
-      height: '100%',
-      borderRadius: 4,
-      background: color,
-      color: 'white',
-      transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-      '&:hover': {
-        transform: 'translateY(-5px)',
-        boxShadow: '0 12px 20px rgba(0, 0, 0, 0.2)'
-      }
-    }}
-  >
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
-      <Typography variant="h6" fontWeight="medium" sx={{ opacity: 0.9 }}>
-        {title}
-      </Typography>
-      <Box 
-        sx={{ 
-          backgroundColor: 'rgba(255,255,255,0.2)', 
-          borderRadius: '50%', 
-          width: 48, 
-          height: 48, 
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center' 
-        }}
-      >
-        <Box component="span" sx={{ fontSize: '1.8rem' }}>{icon}</Box>
-      </Box>
-    </Box>
-    <Typography variant="h3" fontWeight="bold" sx={{ mb: 1 }}>
-      {value}
-    </Typography>
-    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-      <Box 
-        component="span" 
-        sx={{ 
-          bgcolor: 'rgba(255,255,255,0.2)', 
-          px: 1, 
-          py: 0.5, 
-          borderRadius: 1, 
-          fontSize: '0.85rem', 
-          fontWeight: 'medium', 
-          mr: 1 
-        }}
-      >
-        {change}
-      </Box>
-      <Typography variant="body2" sx={{ opacity: 0.8 }}>
-        {description}
-      </Typography>
-    </Box>
-  </Paper>
-);
+import StatCard from '@/components/dashboard/StatCard';
+import RevenueChart from '@/components/dashboard/RevenueChart';
+import PatientDistributionChart from '@/components/dashboard/PatientDistributionChart';
+import AppointmentsTable from '@/components/dashboard/AppointmentsTable';
+import { useDashboardData } from '@/hooks/useDashboardData';
+import PersonIcon from '@mui/icons-material/Person';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import EventIcon from '@mui/icons-material/Event';
+import TodayIcon from '@mui/icons-material/Today';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 function DashboardPage() {
   const router = useRouter();
+  const { stats, loading } = useDashboardData();
   
   // Redirect from / to /dashboard for better URL structure
   useEffect(() => {
@@ -95,6 +25,16 @@ function DashboardPage() {
       router.push('/dashboard');
     }
   }, [router]);
+  
+  if (loading) {
+    return (
+      <DashboardLayout title="Dashboard">
+        <Container maxWidth="xl" sx={{ py: 2 }}>
+          <LinearProgress />
+        </Container>
+      </DashboardLayout>
+    );
+  }
   
   return (
     <DashboardLayout title="Dashboard">
@@ -118,38 +58,84 @@ function DashboardPage() {
           <Box flex={1}>
             <StatCard
               title="Total Patients"
-              value="245"
-              change="+12%"
-              icon="👥"
-              color="linear-gradient(135deg, #125d60 0%, #1a7c80 100%)"
-              description="since last month"
+              value={stats.totalPatients.toString()}
+              change={stats.patientsChange === 0 ? 'No change' : `${stats.patientsChange > 0 ? '+' : ''}${stats.patientsChange} this month`}
+              positive={stats.patientsChange >= 0}
+              icon="patients"
             />
           </Box>
           
           <Box flex={1}>
             <StatCard
-              title="Active Patients"
-              value="187"
-              change="+5%"
-              icon="🏃"
-              color="linear-gradient(135deg, #76d2e3 0%, #4db9ce 100%)"
-              description="currently under treatment"
+              title="Total Assessments"
+              value={stats.totalAssessments.toString()}
+              change={stats.assessmentsChange === 0 ? 'No change' : `${stats.assessmentsChange > 0 ? '+' : ''}${stats.assessmentsChange} this month`}
+              positive={stats.assessmentsChange >= 0}
+              icon="treatments"
             />
           </Box>
           
           <Box flex={1}>
             <StatCard
-              title="New Patients"
-              value="18"
-              change="+3"
-              icon="✨"
-              color="linear-gradient(135deg, #19793a 0%, #25a04e 100%)"
-              description="this week"
+              title="Today's Appointments"
+              value={stats.todayAppointments.toString()}
+              change={stats.todayAppointments === 0 ? 'No appointments' : `${stats.todayAppointments} scheduled`}
+              positive={stats.todayAppointments > 0}
+              icon="appointments"
             />
           </Box>
         </Stack>
         
-        {/* Patient Registration Graph */}
+        {/* Charts */}
+        <Stack 
+          direction={{ xs: 'column', md: 'row' }} 
+          spacing={3} 
+          sx={{ mb: 4 }}
+        >
+          <Paper 
+            elevation={0}
+            sx={{
+              p: 3,
+              flex: 1,
+              borderRadius: 4,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+              transition: 'box-shadow 0.3s ease',
+              '&:hover': {
+                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.1)'
+              }
+            }}
+          >
+            <Typography variant="h6" fontWeight="medium" sx={{ mb: 3 }}>
+              Patient Distribution
+            </Typography>
+            <Box sx={{ height: 300 }}>
+              <PatientDistributionChart data={stats.patientDistribution} />
+            </Box>
+          </Paper>
+
+          {/* <Paper
+            elevation={0}
+            sx={{
+              p: 3,
+              flex: 1,
+              borderRadius: 4,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+              transition: 'box-shadow 0.3s ease',
+              '&:hover': {
+                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.1)'
+              }
+            }}
+          >
+            <Typography variant="h6" fontWeight="medium" sx={{ mb: 3 }}>
+              Revenue Trend
+            </Typography>
+            <Box sx={{ height: 300 }}>
+              <RevenueChart data={stats.revenueStats} />
+            </Box>
+          </Paper> */}
+        </Stack>
+
+        {/* Recent Appointments */}
         <Paper 
           elevation={0}
           sx={{
@@ -163,21 +149,10 @@ function DashboardPage() {
           }}
         >
           <Typography variant="h6" fontWeight="medium" sx={{ mb: 3 }}>
-            Patient Registrations
+            Recent Appointments
           </Typography>
-          <Box 
-            sx={{ 
-              height: 350, 
-              width: '100%', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center' 
-            }}
-          >
-            <Typography color="text.secondary">
-              Patient registration graph will be implemented soon
-            </Typography>
-          </Box>        </Paper>
+          <AppointmentsTable appointments={stats.recentAppointments} />
+        </Paper>
       </Container>
     </DashboardLayout>
   );

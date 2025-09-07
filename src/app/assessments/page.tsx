@@ -44,10 +44,13 @@ import { useUserProfile } from '@/components/context/UserContext';
 import { 
   PatientAssessment, 
   PatientProfile,
+  UserProfile,
   getAllPatients,
   getRecentAssessments,
   getPatientAssessments,
-  deleteAssessment
+  deleteAssessment,
+  getAllUsers,
+  updateAssessment
 } from '@/firebase/firestore';
 
 function AssessmentsPage() {
@@ -57,6 +60,7 @@ function AssessmentsPage() {
   
   const [assessments, setAssessments] = useState<PatientAssessment[]>([]);
   const [patients, setPatients] = useState<PatientProfile[]>([]);
+  const [staffList, setStaffList] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [alert, setAlert] = useState<{ type: 'success' | 'error', message: string } | null>(null);
@@ -74,13 +78,23 @@ function AssessmentsPage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [assessmentsData, patientsData] = await Promise.all([
+      const [assessmentsData, patientsData, allStaff] = await Promise.all([
         getRecentAssessments(50), // Get recent 50 assessments
-        getAllPatients()
+        getAllPatients(),
+        getAllUsers()
       ]);
+      console.log('assessmentsData:', assessmentsData);
+      console.log('patientsData:', patientsData);
+      
+      // Filter staff for physiotherapists (same pattern as Patient Management)
+      const physiotherapists = allStaff.filter(user => 
+        user.type === 'staff' && 
+        (user.role.includes('Physiotherapist') || user.role === 'Chief Physiotherapist')
+      );
       
       setAssessments(assessmentsData);
       setPatients(patientsData);
+      setStaffList(physiotherapists);
     } catch (error) {
       console.error('Error loading data:', error);
       showAlert('error', 'Failed to load assessments data');
@@ -92,6 +106,21 @@ function AssessmentsPage() {
   const showAlert = (type: 'success' | 'error', message: string) => {
     setAlert({ type, message });
     setTimeout(() => setAlert(null), 5000);
+  };
+
+  const handleStatusChange = async (assessment: PatientAssessment) => {
+    const statusOptions: ('draft' | 'completed' | 'reviewed')[] = ['draft', 'completed', 'reviewed'];
+    const currentIndex = statusOptions.indexOf(assessment.status);
+    const nextStatus = statusOptions[(currentIndex + 1) % statusOptions.length];
+    
+    try {
+      await updateAssessment(assessment.uid, { status: nextStatus });
+      showAlert('success', `Assessment status updated to ${nextStatus}`);
+      await loadData(); // Refresh the list
+    } catch (error: any) {
+      console.error('Error updating assessment status:', error);
+      showAlert('error', error.message || 'Failed to update assessment status');
+    }
   };
 
   const handleDeleteAssessment = async (assessment: PatientAssessment) => {
@@ -110,19 +139,32 @@ function AssessmentsPage() {
   };
 
   const getPatientName = (patientId: string) => {
-    const patient = patients.find(p => p.uid === patientId);
+    console.log('Getting name for patientId:', patientId);
+
+    const patient = patients.find(p => p.patientId === patientId);
+    console.log('Patient:', patient);
+
     return patient?.displayName || 'Unknown Patient';
   };
 
   const getPatientAvatar = (patientId: string) => {
-    const patient = patients.find(p => p.uid === patientId);
+    const patient = patients.find(p => p.patientId === patientId);
     return patient?.photoURL;
+  };
+
+  const getPatientAssignedTherapist = (patientId: string) => {
+    const patient = patients.find(p => p.patientId === patientId);
+    if (patient?.assignedPhysiotherapist) {
+      // Use the same pattern as Patient Management: staffList.find(s => s.uid === assignedPhysiotherapist)?.displayName
+      return staffList.find(s => s.uid === patient.assignedPhysiotherapist)?.displayName || 'Unknown';
+    }
+    return 'Not assigned';
   };
 
   // Filter assessments based on search term
   const filteredAssessments = assessments.filter(assessment =>
     getPatientName(assessment.patientId).toLowerCase().includes(searchTerm.toLowerCase()) ||
-    assessment.therapistName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    getPatientAssignedTherapist(assessment.patientId).toLowerCase().includes(searchTerm.toLowerCase()) ||
     assessment.diagnosis.some(d => d.toLowerCase().includes(searchTerm.toLowerCase())) ||
     assessment.assessmentType.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -263,7 +305,7 @@ function AssessmentsPage() {
             <SearchIcon sx={{ color: '#666' }} />
             <TextField
               fullWidth
-              placeholder="Search assessments by patient name, therapist, diagnosis, or assessment type..."
+              placeholder="Search assessments by patient name, assigned therapist, diagnosis, or assessment type..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               variant="outlined"
@@ -321,7 +363,7 @@ function AssessmentsPage() {
                   <TableRow sx={{ backgroundColor: '#f8f9fa' }}>
                     <TableCell sx={{ fontWeight: 'bold' }}>Patient</TableCell>
                     <TableCell sx={{ fontWeight: 'bold' }}>Assessment</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold' }}>Therapist</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Assigned To</TableCell>
                     <TableCell sx={{ fontWeight: 'bold' }}>Diagnosis</TableCell>
                     <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                     <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
@@ -363,29 +405,43 @@ function AssessmentsPage() {
                         </Box>
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2">
-                          {assessment.therapistName}
+                        <Typography variant="body2" 
+                          color={getPatientAssignedTherapist(assessment.patientId) === 'Not assigned' ? 'text.secondary' : 'text.primary'}
+                        >
+                          {getPatientAssignedTherapist(assessment.patientId)}
                         </Typography>
                       </TableCell>
                       <TableCell>
                         <Box>
-                          {assessment.diagnosis.slice(0, 2).map((diag, index) => (
-                            <Chip
-                              key={index}
-                              label={diag}
-                              size="small"
-                              sx={{
-                                backgroundColor: '#e3f2fd',
-                                color: '#1565c0',
-                                fontSize: '0.75rem',
-                                mb: 0.5,
-                                mr: 0.5
-                              }}
-                            />
-                          ))}
-                          {assessment.diagnosis.length > 2 && (
-                            <Typography variant="caption" color="text.secondary">
-                              +{assessment.diagnosis.length - 2} more
+                          {assessment.diagnosis && assessment.diagnosis.length > 0 && 
+                           assessment.diagnosis.some(diag => diag && diag.trim() && diag.trim().length > 0) ? (
+                            <>
+                              {assessment.diagnosis
+                                .filter(diag => diag && diag.trim() && diag.trim().length > 0)
+                                .slice(0, 2)
+                                .map((diag, index) => (
+                                <Chip
+                                  key={index}
+                                  label={diag}
+                                  size="small"
+                                  sx={{
+                                    backgroundColor: '#e3f2fd',
+                                    color: '#1565c0',
+                                    fontSize: '0.75rem',
+                                    mb: 0.5,
+                                    mr: 0.5
+                                  }}
+                                />
+                              ))}
+                              {assessment.diagnosis.filter(diag => diag && diag.trim() && diag.trim().length > 0).length > 2 && (
+                                <Typography variant="caption" color="text.secondary">
+                                  +{assessment.diagnosis.filter(diag => diag && diag.trim() && diag.trim().length > 0).length - 2} more
+                                </Typography>
+                              )}
+                            </>
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              N/A
                             </Typography>
                           )}
                         </Box>
@@ -398,7 +454,15 @@ function AssessmentsPage() {
                             assessment.status === 'completed' ? 'success' : 
                             assessment.status === 'reviewed' ? 'primary' : 'default'
                           }
-                          sx={{ textTransform: 'capitalize' }}
+                          onClick={() => handleStatusChange(assessment)}
+                          sx={{ 
+                            textTransform: 'capitalize',
+                            cursor: 'pointer',
+                            '&:hover': {
+                              opacity: 0.8
+                            }
+                          }}
+                          title="Click to change status: draft → completed → reviewed → draft"
                         />
                       </TableCell>
                       <TableCell>

@@ -1,62 +1,74 @@
 'use client';
 
 import React from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Typography, Stack } from '@mui/material';
 
-export default function RevenueChart() {
+interface RevenueChartProps {
+  data: {
+    labels: string[];
+    data: number[];
+  };
+}
+
+export default function RevenueChart({ data }: RevenueChartProps) {
+  const max = Math.max(...data.data);
+
   return (
-    <Box 
-      sx={{ 
-        width: '100%', 
-        height: '100%', 
-        display: 'flex', 
-        flexDirection: 'column',
-        justifyContent: 'center', 
-        alignItems: 'center',
-        color: 'text.secondary'
-      }}
-    >
-      <Typography variant="body1" color="text.secondary" align="center">
-        Revenue Chart - Coming Soon
-      </Typography>
-      {/* This will be replaced with an actual chart component */}
+    <Stack spacing={2}>
       <Box 
         sx={{ 
           width: '100%', 
           height: '200px', 
           display: 'flex',
           alignItems: 'flex-end',
-          justifyContent: 'space-evenly',
-          mt: 3 
+          justifyContent: 'space-between',
+          position: 'relative' 
         }}
       >
-        {[40, 65, 45, 80, 55, 70, 90].map((height, index) => (
-          <Box 
-            key={index} 
-            sx={{ 
-              height: `${height}%`, 
-              width: '30px', 
-              backgroundColor: 'primary.main',
-              opacity: 0.7,
-              borderRadius: '4px 4px 0 0',
-              '&:hover': {
-                opacity: 1,
-                transform: 'scaleY(1.05)',
-                transition: 'all 0.3s'
-              }
-            }} 
-          />
+        {data.data.map((value, index) => (
+          <Box key={index}>
+            <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block', textAlign: 'center' }}>
+              {data.labels[index]}
+            </Typography>
+            <Box 
+              sx={{ 
+                height: `${(value / max) * 100}%`, 
+                width: '30px', 
+                backgroundColor: 'primary.main',
+                opacity: 0.7,
+                borderRadius: '4px 4px 0 0',
+                position: 'relative',
+                '&:hover': {
+                  opacity: 1,
+                  transform: 'scaleY(1.02)',
+                  transition: 'all 0.3s ease',
+                  '&::after': {
+                    content: `"₹${value.toLocaleString()}"`,
+                    position: 'absolute',
+                    top: '-24px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    color: 'white',
+                    padding: '4px 8px',
+                    borderRadius: '4px',
+                    fontSize: '12px',
+                    whiteSpace: 'nowrap',
+                    zIndex: 1
+                  }
+                }
+              }} 
+            />
+          </Box>
         ))}
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', mt: 1 }}>
-        <Typography variant="body2" color="text.secondary">Jan</Typography>
-        <Typography variant="body2" color="text.secondary">Feb</Typography>
-        <Typography variant="body2" color="text.secondary">Mar</Typography>
-        <Typography variant="body2" color="text.secondary">Apr</Typography>
-        <Typography variant="body2" color="text.secondary">May</Typography>
-        <Typography variant="body2" color="text.secondary">Jun</Typography>
-        <Typography variant="body2" color="text.secondary">Jul</Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', px: 1 }}>
+        {data.labels.map((label, index) => (
+          <Typography key={index} variant="caption" color="text.secondary" sx={{ flex: 1, textAlign: 'center' }}>
+            {label}
+          </Typography>
+        ))}
       </Box>
-    </Box>
+    </Stack>
   );
 }
